@@ -1,27 +1,53 @@
+
+const TABLES = ["T1", "T2", "T3", "T4", "T5", "T6"];
+
 async function updateTables() {
-    const response = await fetch('/api/status?t=' + Date.now());
-    const data = await response.json();
+    try {
+        const response = await fetch("/api/status", {
+            cache: "no-store"
+        });
 
-    let freeCount = 0;
-
-    for (const [table, status] of Object.entries(data)) {
-        const el = document.getElementById(table);
-
-        el.className = 'table ' + status;
-
-        if (status === 'free') {
-            el.innerHTML = `<h3>${table}</h3><p>ว่าง</p>`;
-            freeCount++;
-        } else {
-            el.innerHTML = `<h3>${table}</h3><p>มีคนนั่ง</p>`;
+        if (!response.ok) {
+            throw new Error("ไม่สามารถโหลดสถานะโต๊ะได้");
         }
-    }
 
-    document.getElementById('freeCount').innerText = freeCount;
+        const data = await response.json();
+        let freeCount = 0;
+
+        for (const table of TABLES) {
+            const el = document.getElementById(table);
+
+            if (!el) {
+                console.error("ไม่พบโต๊ะ:", table);
+                continue;
+            }
+
+            const status = data[table];
+
+            if (status !== "free" && status !== "occupied") {
+                continue;
+            }
+
+            el.classList.remove("free", "occupied");
+            el.classList.add(status);
+
+            el.querySelector("p").textContent =
+                status === "free" ? "ว่าง" : "มีคนนั่ง";
+
+            if (status === "free") {
+                freeCount++;
+            }
+        }
+
+        document.getElementById("freeCount").textContent = freeCount;
+
+    } catch (error) {
+        console.error("Update tables error:", error);
+    }
 }
 
-// โหลดครั้งแรก
+// โหลดสถานะครั้งแรก
 updateTables();
 
-// สุ่มใหม่ทุก 3 วินาที
+// ตรวจสอบสถานะใหม่ทุก 3 วินาที
 setInterval(updateTables, 3000);
